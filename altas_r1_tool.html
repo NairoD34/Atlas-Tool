@@ -1,0 +1,1647 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Altas — Outil de qualification R1 (V2)</title>
+<style>
+  :root {
+    --bg: #f7f5f0;
+    --surface: #ffffff;
+    --surface-2: #fbfaf6;
+    --border: #e6e1d6;
+    --border-strong: #c9c1ad;
+    --ink: #1a1a1a;
+    --ink-2: #525252;
+    --ink-3: #8a8a8a;
+    --primary: #1a4d3a;
+    --primary-soft: #d6e4dd;
+    --accent: #c9a961;
+    --pain: #b13a3a;
+    --pain-soft: #f3dcdc;
+    --fit: #2d6a4f;
+    --fit-soft: #d8e8df;
+    --warn: #c47a30;
+    --warn-soft: #fff3e0;
+    --shadow: 0 1px 2px rgba(20,20,20,.04), 0 4px 16px rgba(20,20,20,.04);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 14px; line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  .container { max-width: 1320px; margin: 0 auto; padding: 28px 24px 80px; }
+
+  header.app {
+    display: flex; align-items: baseline; justify-content: space-between;
+    margin-bottom: 18px;
+  }
+  header.app h1 {
+    font-size: 22px; font-weight: 700; margin: 0; letter-spacing: -.01em;
+  }
+  header.app .sub { color: var(--ink-3); font-size: 13px; }
+  header.app .accent { color: var(--primary); }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .card h2 {
+    font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em;
+    color: var(--ink-3); margin: 0 0 14px;
+  }
+  .card h2 .sub-h2 {
+    text-transform: none; letter-spacing: 0; color: var(--ink-3);
+    font-weight: 400; font-size: 11px; margin-left: 8px;
+  }
+
+  /* Settings (params universels) */
+  details.settings {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+  details.settings summary {
+    padding: 12px 16px; cursor: pointer;
+    font-size: 12px; font-weight: 600; color: var(--ink-2);
+    text-transform: uppercase; letter-spacing: .06em;
+    user-select: none;
+  }
+  details.settings .body {
+    padding: 0 16px 16px;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+  }
+
+  /* Inputs */
+  .inputs-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 16px; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label {
+    font-size: 12px; color: var(--ink-2); font-weight: 500;
+  }
+  .field label .hint { color: var(--ink-3); font-weight: 400; font-size: 11px; }
+  .field input, .field select {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 7px 10px;
+    font-size: 13px; color: var(--ink);
+    font-family: inherit;
+    transition: border-color .15s, background .15s;
+  }
+  .field input:focus, .field select:focus {
+    outline: none; border-color: var(--primary); background: #fff;
+  }
+  .field .unit { position: relative; }
+  .field .unit::after {
+    content: attr(data-unit);
+    position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+    color: var(--ink-3); font-size: 12px; pointer-events: none;
+  }
+  .field .unit input { padding-right: 30px; width: 100%; }
+
+  /* Scores principaux */
+  .scores-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.4fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .score-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    box-shadow: var(--shadow);
+  }
+  .score-card .label {
+    font-size: 11px; text-transform: uppercase; letter-spacing: .1em;
+    color: var(--ink-3); font-weight: 600;
+  }
+  .score-card .value-row {
+    display: flex; align-items: baseline; gap: 8px; margin-top: 6px;
+  }
+  .score-card .value {
+    font-size: 38px; font-weight: 700; letter-spacing: -.02em; line-height: 1;
+  }
+  .score-card .of { font-size: 14px; color: var(--ink-3); }
+  .score-card.pain .value { color: var(--pain); }
+  .score-card.fit .value { color: var(--fit); }
+  .score-card.global .value { color: var(--primary); }
+
+  .bar {
+    height: 6px; background: var(--surface-2); border-radius: 3px; overflow: hidden;
+    margin-top: 12px;
+  }
+  .bar > span { display: block; height: 100%; transition: width .3s; }
+  .pain .bar > span { background: var(--pain); }
+  .fit .bar > span { background: var(--fit); }
+  .global .bar > span { background: var(--primary); }
+
+  .rank-block { display: flex; align-items: center; gap: 18px; }
+  .rank-pill {
+    background: var(--primary); color: white;
+    padding: 6px 16px;
+    border-radius: 8px;
+    font-size: 28px; font-weight: 800; letter-spacing: .02em; line-height: 1.1;
+    min-width: 70px; text-align: center;
+  }
+  .rank-pill.dq { background: var(--pain); }
+  .rank-info { flex: 1; }
+  .rank-info .lbl {
+    font-size: 11px; text-transform: uppercase; letter-spacing: .1em;
+    color: var(--ink-3); font-weight: 600;
+  }
+  .rank-info .desc { font-size: 13px; color: var(--ink-2); margin-top: 4px; }
+
+  /* Diagnostic détaillé (pain points + ressources) */
+  .diag-grid {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 16px;
+  }
+  .diag-block h3 {
+    font-size: 13px; font-weight: 700; margin: 0 0 10px;
+    color: var(--ink);
+  }
+  .pain-bullet {
+    background: var(--pain-soft);
+    border-left: 3px solid var(--pain);
+    padding: 9px 12px;
+    border-radius: 6px;
+    margin-bottom: 8px;
+    font-size: 13px;
+    color: #6e2424;
+  }
+  .pain-bullet:empty { display: none; }
+  .ressource-line {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 12px;
+    background: var(--surface-2);
+    border-radius: 6px;
+    margin-bottom: 6px;
+    font-size: 13px;
+  }
+  .ressource-line .lbl { color: var(--ink-2); }
+  .ressource-line .val { font-weight: 600; color: var(--ink); }
+  .ressource-line .val.warn { color: var(--warn); }
+  .ressource-line .val.ok { color: var(--fit); }
+
+  /* Cout inaction */
+  .coi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 8px; }
+  .coi-stat {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+  }
+  .coi-stat .lbl {
+    font-size: 11px; color: var(--ink-3); text-transform: uppercase; letter-spacing: .08em;
+  }
+  .coi-stat .val {
+    font-size: 24px; font-weight: 700; margin-top: 4px;
+    color: var(--pain); letter-spacing: -.01em;
+  }
+  .coi-stat .sub { font-size: 11px; color: var(--ink-3); margin-top: 3px; }
+  .coi-tag {
+    display: inline-block;
+    background: var(--pain-soft); color: var(--pain);
+    padding: 3px 10px; border-radius: 99px;
+    font-size: 11px; font-weight: 600;
+    margin-bottom: 10px;
+  }
+  .coi-pitch {
+    margin-top: 14px;
+    padding: 12px 14px;
+    background: var(--pain-soft);
+    border-left: 3px solid var(--pain);
+    border-radius: 6px;
+    font-size: 13px;
+    color: #6e2424;
+  }
+  .coi-warn {
+    display: inline-block;
+    background: var(--warn-soft); color: var(--warn);
+    border: 1px solid var(--warn);
+    padding: 3px 10px; border-radius: 99px;
+    font-size: 11px; font-weight: 600;
+    margin-left: 8px;
+  }
+
+  /* Bundle reco */
+  .bundles-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+  .bundle-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    position: relative;
+    transition: border-color .15s, transform .15s;
+    cursor: pointer;
+  }
+  .bundle-card.best {
+    border-color: var(--primary);
+    border-width: 2px;
+    box-shadow: 0 0 0 4px var(--primary-soft);
+  }
+  .bundle-card.disabled { opacity: .55; }
+  .bundle-card.financing-flag {
+    border-color: var(--warn);
+  }
+  .bundle-card .crown {
+    position: absolute; top: -10px; right: 12px;
+    background: var(--primary); color: white;
+    font-size: 10px; font-weight: 700;
+    padding: 3px 9px; border-radius: 99px;
+    letter-spacing: .04em; text-transform: uppercase;
+  }
+  .bundle-card .crown.warn { background: var(--warn); }
+  .bundle-card .name { font-size: 14px; font-weight: 700; margin: 0 0 4px; }
+  .bundle-card .tagline { font-size: 11px; color: var(--ink-3); margin-bottom: 12px; }
+  .bundle-card .scores { display: flex; gap: 8px; margin-bottom: 10px; }
+  .mini-score {
+    flex: 1;
+    background: var(--surface-2);
+    border-radius: 6px;
+    padding: 6px 8px;
+    text-align: center;
+    border: 1px solid var(--border);
+  }
+  .mini-score .l {
+    font-size: 9px; color: var(--ink-3);
+    text-transform: uppercase; letter-spacing: .06em;
+  }
+  .mini-score .v { font-size: 16px; font-weight: 700; margin-top: 2px; }
+  .mini-score.final .v { color: var(--primary); }
+  .bundle-card .info-line {
+    font-size: 11px; color: var(--ink-2); margin-bottom: 6px;
+  }
+  .bundle-card .info-line strong { color: var(--ink); font-weight: 700; }
+  .bundle-card .pricing {
+    border-top: 1px dashed var(--border);
+    padding-top: 10px;
+    margin-top: 10px;
+  }
+  .bundle-card .pricing .price-main {
+    font-size: 18px; font-weight: 800; color: var(--ink);
+    letter-spacing: -.01em;
+  }
+  .bundle-card .pricing .price-main .per { font-size: 12px; font-weight: 500; color: var(--ink-3); }
+  .bundle-card .pricing .price-sub {
+    font-size: 11px; color: var(--ink-3); margin-top: 3px;
+  }
+
+  /* Avant/Après — section "drill-down" du bundle sélectionné */
+  .ba-tabs {
+    display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap;
+  }
+  .ba-tab {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 7px 12px;
+    font-size: 12px; font-weight: 500;
+    cursor: pointer;
+    color: var(--ink-2);
+    transition: all .15s;
+  }
+  .ba-tab.active {
+    background: var(--primary); color: white; border-color: var(--primary);
+  }
+  .ba-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  .ba-metric {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .ba-metric.highlight {
+    background: var(--primary-soft);
+    border-color: var(--primary);
+  }
+  .ba-metric.cost {
+    background: var(--pain-soft);
+    border-color: var(--pain);
+  }
+  .ba-metric.roi {
+    background: linear-gradient(135deg, #1a4d3a 0%, #2d6a4f 100%);
+    border-color: var(--primary);
+    color: white;
+  }
+  .ba-metric .lbl {
+    font-size: 11px; color: var(--ink-3);
+    text-transform: uppercase; letter-spacing: .06em;
+    font-weight: 600;
+  }
+  .ba-metric.cost .lbl { color: var(--pain); }
+  .ba-metric.highlight .lbl { color: var(--primary); }
+  .ba-metric.roi .lbl { color: rgba(255,255,255,.7); }
+  .ba-metric .row {
+    display: flex; align-items: baseline; gap: 8px; margin-top: 8px;
+  }
+  .ba-metric .from {
+    font-size: 13px; color: var(--ink-3); text-decoration: line-through;
+  }
+  .ba-metric .arrow { color: var(--ink-3); font-size: 12px; }
+  .ba-metric .to {
+    font-size: 22px; font-weight: 700; color: var(--primary);
+    letter-spacing: -.01em;
+  }
+  .ba-metric.cost .to { color: var(--pain); }
+  .ba-metric.roi .to { color: white; font-size: 28px; }
+  .ba-metric.roi .sub-line {
+    color: rgba(255,255,255,.85); font-size: 12px;
+    margin-top: 4px;
+  }
+  .ba-metric .delta {
+    font-size: 11px; color: var(--fit); font-weight: 600; margin-top: 4px;
+  }
+  .ba-metric.cost .delta { color: var(--pain); }
+  .ba-metric.roi .delta { color: rgba(255,255,255,.85); }
+  .ba-metric .single-val {
+    font-size: 22px; font-weight: 700; color: var(--ink);
+    letter-spacing: -.01em; margin-top: 6px;
+  }
+  .ba-metric.cost .single-val { color: var(--pain); }
+  .ba-metric.roi .single-val { color: white; font-size: 28px; }
+  .ba-metric .sub-line { font-size: 11px; color: var(--ink-3); margin-top: 4px; }
+
+  .ba-special {
+    margin-top: 14px;
+    padding: 12px 14px;
+    background: var(--primary-soft);
+    border-radius: 8px;
+    font-size: 13px;
+    color: #0d3026;
+  }
+  .ba-special strong { color: var(--primary); }
+
+  /* Courbe cumulative 12 mois */
+  .chart-container {
+    margin-top: 18px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .chart-container h3 {
+    font-size: 13px; font-weight: 700; margin: 0 0 10px;
+    color: var(--ink);
+  }
+  .chart-container .legend {
+    display: flex; gap: 16px; font-size: 11px;
+    margin-bottom: 8px;
+  }
+  .chart-container .legend > span {
+    display: flex; align-items: center; gap: 6px;
+    color: var(--ink-2);
+  }
+  .chart-container .legend .swatch {
+    width: 14px; height: 4px; border-radius: 2px;
+  }
+  .chart-container .legend .swatch.cost { background: var(--pain); }
+  .chart-container .legend .swatch.margin { background: var(--fit); }
+  .chart-container svg {
+    width: 100%; display: block; height: auto;
+  }
+  .chart-note {
+    margin-top: 10px;
+    font-size: 12px; color: var(--ink-2);
+    padding: 8px 12px;
+    background: var(--surface);
+    border-radius: 6px;
+    border-left: 3px solid var(--fit);
+  }
+
+  /* Pitch synthèse */
+  .pitch {
+    background: linear-gradient(135deg, #1a4d3a 0%, #2d6a4f 100%);
+    color: white;
+    border-radius: 12px;
+    padding: 22px 24px;
+    margin-top: 18px;
+  }
+  .pitch h2 { color: rgba(255,255,255,.7); margin: 0 0 12px; }
+  .pitch p { margin: 0 0 8px; font-size: 14px; line-height: 1.55; }
+  .pitch p strong { color: #fff; font-weight: 700; }
+  .pitch .accent { color: var(--accent); font-weight: 700; }
+
+  .reset-btn {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--ink-2);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .reset-btn:hover { background: var(--bg); }
+
+  @media (max-width: 1100px) {
+    .inputs-grid { grid-template-columns: repeat(2, 1fr); }
+    .scores-row { grid-template-columns: 1fr; }
+    .bundles-grid { grid-template-columns: repeat(2, 1fr); }
+    .ba-grid { grid-template-columns: repeat(2, 1fr); }
+    .coi-grid { grid-template-columns: repeat(2, 1fr); }
+    details.settings .body { grid-template-columns: repeat(2, 1fr); }
+    .diag-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header class="app">
+    <div>
+      <h1>Altas <span class="accent">— Outil de qualification R1 (V2)</span></h1>
+      <div class="sub">Saisie en live pendant l'appel · tout se recalcule en temps réel</div>
+    </div>
+    <button class="reset-btn" onclick="resetForm()">↻ Réinitialiser</button>
+  </header>
+
+  <!-- ============== PARAMÈTRES UNIVERSELS (en haut, collapsible) ============== -->
+  <details class="settings">
+    <summary>⚙️ Paramètres universels (5 réglages — peuvent rester par défaut)</summary>
+    <div class="body">
+      <div class="field">
+        <label>Qualif moyenne marché <span class="hint">benchmark</span></label>
+        <div class="unit" data-unit="%"><input type="number" id="p_qual_market" value="55" min="0" max="100" step="1" /></div>
+      </div>
+      <div class="field">
+        <label>Close moyen marché <span class="hint">benchmark</span></label>
+        <div class="unit" data-unit="%"><input type="number" id="p_close_market" value="20" min="0" max="100" step="1" /></div>
+      </div>
+      <div class="field">
+        <label>Productivité Altas Core <span class="hint">RDV/jour livrés</span></label>
+        <input type="number" id="p_rdv_per_day" value="3" step="0.5" min="0.5" max="10" />
+      </div>
+      <div class="field">
+        <label>Horizon de projection <span class="hint">mois</span></label>
+        <input type="number" id="p_horizon" value="12" min="3" max="36" />
+      </div>
+      <div class="field">
+        <label>Seuil de viabilité <span class="hint">€/mois pack min</span></label>
+        <div class="unit" data-unit="€"><input type="number" id="p_viability" value="700" min="0" step="50" /></div>
+      </div>
+    </div>
+  </details>
+
+  <!-- ============== INPUTS PROSPECT (12 questions R1) ============== -->
+  <div class="card">
+    <h2>1. Inputs prospect <span class="sub-h2">les 12 questions à poser pendant le R1</span></h2>
+    <div class="inputs-grid">
+      <div class="field">
+        <label>Objectif RDV en + visés / mois</label>
+        <div class="unit"><input type="number" id="i_obj" value="20" min="0" /></div>
+      </div>
+      <div class="field">
+        <label>RDV déjà positionnés / mois</label>
+        <div class="unit"><input type="number" id="i_rdv" value="10" min="0" /></div>
+      </div>
+      <div class="field">
+        <label>Commerciaux internes <span class="hint">(0 = founder seul)</span></label>
+        <div class="unit"><input type="number" id="i_com" value="1" min="0" /></div>
+      </div>
+      <div class="field">
+        <label>Recrutements sous 90 jours</label>
+        <div class="unit"><input type="number" id="i_recru" value="0" min="0" /></div>
+      </div>
+      <div class="field">
+        <label>Leads nécessaires / mois <span class="hint">(0 = pas de besoin)</span></label>
+        <div class="unit"><input type="number" id="i_leads" value="0" min="0" /></div>
+      </div>
+      <div class="field">
+        <label>Sujet liste géré ?</label>
+        <select id="i_liste">
+          <option value="Oui">Oui</option>
+          <option value="Non">Non</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Taux de qualification</label>
+        <div class="unit" data-unit="%"><input type="number" id="i_qual" value="50" min="0" max="100" step="1" /></div>
+      </div>
+      <div class="field">
+        <label>Taux de closing</label>
+        <div class="unit" data-unit="%"><input type="number" id="i_close" value="10" min="0" max="100" step="1" /></div>
+      </div>
+      <div class="field">
+        <label>Panier moyen mensuel (€)</label>
+        <div class="unit" data-unit="€"><input type="number" id="i_panier" value="5000" min="0" step="100" /></div>
+      </div>
+      <div class="field">
+        <label>Cycle de close (mois) <span class="hint">(0 = >30j)</span></label>
+        <div class="unit"><input type="number" id="i_cycle" value="1" min="0" max="24" step="1" /></div>
+      </div>
+      <div class="field">
+        <label>Durée facturation client / 1 an (mois)</label>
+        <div class="unit"><input type="number" id="i_retention" value="1" min="1" max="12" step="1" /></div>
+      </div>
+      <div class="field">
+        <label>Marge</label>
+        <div class="unit" data-unit="%"><input type="number" id="i_marge" value="40" min="0" max="100" step="1" /></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============== SCORES PRINCIPAUX ============== -->
+  <div class="scores-row">
+    <div class="score-card pain">
+      <div class="label">Pain Score</div>
+      <div class="value-row">
+        <div class="value" id="pain_val">0</div>
+        <div class="of">/ 100</div>
+      </div>
+      <div class="bar"><span id="pain_bar" style="width: 0%"></span></div>
+      <div class="sub-line" id="pain_breakdown" style="font-size: 11px; color: var(--ink-3); margin-top: 10px;"></div>
+    </div>
+    <div class="score-card fit">
+      <div class="label">Fit Score</div>
+      <div class="value-row">
+        <div class="value" id="fit_val">0</div>
+        <div class="of">/ 100</div>
+      </div>
+      <div class="bar"><span id="fit_bar" style="width: 0%"></span></div>
+      <div class="sub-line" id="fit_breakdown" style="font-size: 11px; color: var(--ink-3); margin-top: 10px;"></div>
+    </div>
+    <div class="score-card global">
+      <div class="label">Score Global &amp; Ranking</div>
+      <div class="rank-block" style="margin-top: 8px;">
+        <div class="rank-pill" id="rank_pill">—</div>
+        <div class="rank-info">
+          <div class="value-row">
+            <div class="value" id="global_val" style="font-size: 28px;">0</div>
+            <div class="of">/ 100</div>
+          </div>
+          <div class="desc" id="rank_desc">—</div>
+        </div>
+      </div>
+      <div class="bar"><span id="global_bar" style="width: 0%"></span></div>
+    </div>
+  </div>
+
+  <!-- ============== DIAGNOSTIC DÉTAILLÉ ============== -->
+  <div class="card">
+    <h2>2. Diagnostic détaillé <span class="sub-h2">le pourquoi des scores</span></h2>
+    <div class="diag-grid">
+      <div class="diag-block">
+        <h3>🔍 Pain points identifiés</h3>
+        <div id="pain_points_list"></div>
+      </div>
+      <div class="diag-block">
+        <h3>🧰 Ressources situationnelles</h3>
+        <div id="resources_list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============== COÛT D'INACTION ============== -->
+  <div class="card">
+    <h2>3. Coût de l'inaction <span class="sub-h2">ce qu'il perd par rapport à SES ambitions</span></h2>
+    <div class="coi-tag">Sur l'horizon <span id="coi_horizon">12</span> mois, en restant à son rythme actuel</div>
+    <span id="coi_warn_badge"></span>
+    <div class="coi-grid">
+      <div class="coi-stat">
+        <div class="lbl">Opportunités manquées</div>
+        <div class="val" id="coi_opps">0</div>
+        <div class="sub">RDV non positionnés / an</div>
+      </div>
+      <div class="coi-stat">
+        <div class="lbl">Closes manqués</div>
+        <div class="val" id="coi_closes">0</div>
+        <div class="sub">deals non signés / an</div>
+      </div>
+      <div class="coi-stat">
+        <div class="lbl">CA manqué / mois</div>
+        <div class="val" id="coi_ca_mo">0 €</div>
+        <div class="sub" id="coi_ca_year">0 € / an</div>
+      </div>
+      <div class="coi-stat">
+        <div class="lbl">Marge manquée / mois</div>
+        <div class="val" id="coi_marge_mo">0 €</div>
+        <div class="sub" id="coi_marge_year">0 € / an</div>
+      </div>
+    </div>
+    <div class="coi-pitch" id="coi_pitch"></div>
+  </div>
+
+  <!-- ============== RECOMMANDATION BUNDLE ============== -->
+  <div class="card">
+    <h2>4. Recommandation bundle <span class="sub-h2">Need Score × ROI Score = match optimal</span></h2>
+    <div class="bundles-grid" id="bundles_grid"></div>
+  </div>
+
+  <!-- ============== AVANT / APRÈS DU BUNDLE SÉLECTIONNÉ ============== -->
+  <div class="card">
+    <h2>5. Avant / Après <span class="sub-h2">projection détaillée du bundle sélectionné</span></h2>
+    <div class="ba-tabs" id="ba_tabs"></div>
+    <div class="ba-grid" id="ba_grid"></div>
+    <div class="ba-special" id="ba_special"></div>
+    <div class="chart-container">
+      <h3>📈 Trajectoire 12 mois — coût vs marge cumulés</h3>
+      <div class="legend">
+        <span><span class="swatch cost"></span> Coût cumulé payé</span>
+        <span><span class="swatch margin"></span> Marge cumulée récupérée</span>
+      </div>
+      <div id="cumulative_chart"></div>
+      <div class="chart-note" id="chart_note"></div>
+    </div>
+  </div>
+
+  <!-- ============== PITCH SYNTHÈSE ============== -->
+  <div class="pitch" id="pitch"></div>
+
+</div>
+
+<script>
+// =========== CONSTANTS — PRICING ALTAS (HIDDEN, hors panel paramètres) ===========
+// Modifie ici uniquement si ton offre Altas évolue.
+const ALTAS = {
+  // Core: prix mensuels TTC selon tier (jours/mois) + variante avec/sans option List
+  core_with_list: { 5: 2975, 10: 4489, 15: 6975, 20: 7898 },
+  core_without_list: { 5: 1975, 10: 3489, 15: 4975, 20: 5898 },
+  // Frais variable Core: par opportunité livrée
+  per_opp_cost: 90,
+  // Engagement Core (mois)
+  engagement: 3,
+  // List: prix TTC par ligne enrichie selon palier de volume
+  list_pricing: [
+    { max: 200, price_per_line: 3.5 },
+    { max: 500, price_per_line: 3.0 },
+    { max: 800, price_per_line: 2.5 },
+    { max: Infinity, price_per_line: 2.0 }
+  ],
+  // Training: one-shot par personne (financable État → potentiellement 0€)
+  training_per_person: 1500,
+  // Liste tarifaire utilisée pour estimer le pack le moins cher (List palier min)
+  cheapest_paid_monthly: 700  // 200 lignes × 3.5€/ligne
+};
+
+// =========== STATE ===========
+const inputIds = ['obj','rdv','com','recru','leads','liste','qual','close','panier','cycle','retention','marge'];
+const paramIds = ['qual_market','close_market','rdv_per_day','horizon','viability'];
+
+const defaults = {
+  obj: 20, rdv: 10, com: 1, recru: 0, leads: 0, liste: 'Oui',
+  qual: 50, close: 10, panier: 5000, cycle: 1, retention: 1, marge: 40
+};
+
+let activeBundle = 'core_list';
+
+// =========== READ STATE ===========
+function readInputs() {
+  return {
+    obj: +document.getElementById('i_obj').value || 0,
+    rdv: +document.getElementById('i_rdv').value || 0,
+    com: +document.getElementById('i_com').value || 0,
+    recru: +document.getElementById('i_recru').value || 0,
+    leads: +document.getElementById('i_leads').value || 0,
+    liste: document.getElementById('i_liste').value,
+    qual: (+document.getElementById('i_qual').value || 0) / 100,
+    close: (+document.getElementById('i_close').value || 0) / 100,
+    panier: +document.getElementById('i_panier').value || 0,
+    cycle: +document.getElementById('i_cycle').value || 0,
+    retention: +document.getElementById('i_retention').value || 1,
+    marge: (+document.getElementById('i_marge').value || 0) / 100
+  };
+}
+function readParams() {
+  return {
+    qual_market: (+document.getElementById('p_qual_market').value || 55) / 100,
+    close_market: (+document.getElementById('p_close_market').value || 20) / 100,
+    rdv_per_day: +document.getElementById('p_rdv_per_day').value || 3,
+    horizon: +document.getElementById('p_horizon').value || 12,
+    viability: +document.getElementById('p_viability').value || 700
+  };
+}
+
+// Effective rates — fallback sur standards marché si prospect = 0 (founder qui démarre)
+function effRates(i, p) {
+  const qual = i.qual > 0 ? i.qual : p.qual_market;
+  const close = i.close > 0 ? i.close : p.close_market;
+  const using_defaults = (i.qual === 0 || i.close === 0);
+  return { qual, close, using_defaults };
+}
+
+// =========== RANGES & DETECTION HELPERS ===========
+const RANGE = {
+  qual_low: (p) => p.qual_market - 0.15,   // ex 40% si marché 55%
+  qual_high: (p) => p.qual_market + 0.15,  // ex 70%
+  close_low: (p) => p.close_market * 0.5,  // ex 10% si marché 20%
+  close_high: (p) => p.close_market * 1.5  // ex 30%
+};
+
+// =========== PAIN SCORE ===========
+function painScore(i, p) {
+  const eff = effRates(i, p);
+  const ratio = i.obj / Math.max(i.rdv, 1);
+
+  // 1) Gap × ambition (multiplicatif) — max 30
+  // pain = f(ratio × obj_absolu)
+  const ambition_factor = Math.min(1, ratio / 4);  // 0..1, plafonne à ratio 4+
+  const obj_factor = Math.min(1, i.obj / 30);       // 0..1, plafonne à 30 RDV/mois
+  const s_gap = Math.round(30 * Math.sqrt(ambition_factor * obj_factor));
+
+  // 2) Matrice Qualif × Close vs marché — max 30
+  let s_matrix;
+  const qLow = eff.qual < RANGE.qual_low(p);
+  const qHigh = eff.qual > RANGE.qual_high(p);
+  const qNorm = !qLow && !qHigh;
+  const cLow = eff.close < RANGE.close_low(p);
+  const cHigh = eff.close > RANGE.close_high(p);
+  const cNorm = !cLow && !cHigh;
+  if (qLow && cLow) s_matrix = 30;          // tout casse
+  else if (qHigh && cLow) s_matrix = 28;    // sur-large + can't close
+  else if (qNorm && cLow) s_matrix = 22;    // closing pur
+  else if (qLow && cNorm) s_matrix = 22;    // qualif pur
+  else if (qLow && cHigh) s_matrix = 12;    // niche ultra ciblée
+  else if (qHigh && cNorm) s_matrix = 12;   // sur-large modéré
+  else if (qNorm && cNorm) s_matrix = 5;    // RAS dans les clous
+  else if (qHigh && cHigh) s_matrix = 3;    // mass-market qui tourne
+  else if (qNorm && cHigh) s_matrix = 3;    // bonne machine
+  else s_matrix = 10;                        // défaut
+
+  // 3) rdv × com (sous-performance équipe) — max 15
+  let s_rdvcom = 0;
+  const expected_rdv_per_com = 15;
+  if (i.com >= 1) {
+    const expected = i.com * expected_rdv_per_com;
+    if (i.rdv < expected * 0.4) s_rdvcom = 15;
+    else if (i.rdv < expected * 0.7) s_rdvcom = 8;
+    else if (i.rdv < expected) s_rdvcom = 4;
+    else s_rdvcom = 0;
+  }
+
+  // 4) Situationnel (founder isolé / pas de plan) — max 15
+  let s_situ = 0;
+  if (i.com === 0 && i.recru === 0) s_situ = 15;
+  else if (i.com === 0 && i.recru >= 1) s_situ = 8;
+  else if (i.com === 1 && i.recru === 0) s_situ = 6;
+  if (i.leads > 0 && i.liste === 'Non') s_situ = Math.min(15, s_situ + 5);
+
+  // 5) Cycle long — max 10
+  let s_cycle = 0;
+  if (i.cycle >= 6) s_cycle = 10;
+  else if (i.cycle >= 4) s_cycle = 6;
+  else if (i.cycle >= 2) s_cycle = 2;
+
+  const total = Math.min(100, s_gap + s_matrix + s_rdvcom + s_situ + s_cycle);
+  return { s_gap, s_matrix, s_rdvcom, s_situ, s_cycle, total };
+}
+
+// =========== FIT SCORE ===========
+// Logique : peuvent-ils payer le pack le moins cher (maintenant OU avec l'aide du bundle) ?
+// On prend le MAX entre la viabilité actuelle et la viabilité projetée par le meilleur bundle
+function fitScore(i, p, bestRoi) {
+  const eff = effRates(i, p);
+  // 1) Viabilité actuelle : marge mensuelle / seuil
+  const monthly_margin = i.rdv * eff.qual * eff.close * i.panier * i.retention * i.marge;
+  const ratio = monthly_margin / Math.max(p.viability, 1);
+  let current_score;
+  if (ratio >= 6) current_score = 100;
+  else if (ratio >= 1) current_score = 50 + (ratio - 1) / 5 * 50;
+  else if (ratio > 0) current_score = ratio * 50;
+  else current_score = 0;
+
+  // 2) Viabilité projetée : si le meilleur bundle a un ROI viable, le prospect peut payer
+  //    avec l'aide du bundle (cas typique : founder solo avec gros potentiel)
+  const future_score = roiToScore(bestRoi || 0);
+
+  // Fit = max des deux. Pondéré 90% pour le futur (légère préférence au cash actuel)
+  let score = Math.max(current_score, future_score * 0.9);
+
+  // Pénalité cycle long (cash arrive tard, peu importe la voie)
+  if (i.cycle >= 6) score *= 0.7;
+  else if (i.cycle >= 4) score *= 0.85;
+
+  return {
+    monthly_margin,
+    viability_threshold: p.viability,
+    ratio,
+    current_score: Math.round(current_score),
+    future_score: Math.round(future_score),
+    total: Math.round(Math.max(0, Math.min(100, score)))
+  };
+}
+
+// =========== RANKING ===========
+function ranking(global) {
+  if (global >= 80) return { rank: 'A+', desc: 'Prospect en or — pain élevé + business juteux. Closing prioritaire.' };
+  if (global >= 70) return { rank: 'A',  desc: 'Excellente opportunité. Pousser vers la signature ce mois-ci.' };
+  if (global >= 60) return { rank: 'A-', desc: 'Très bonne opportunité. Adresser les freins éventuels.' };
+  if (global >= 50) return { rank: 'B+', desc: 'Bon prospect. Bundle à ajuster pour maximiser le ROI.' };
+  if (global >= 40) return { rank: 'B',  desc: 'Prospect correct. Vérifier le pain réel avant de pousser le top bundle.' };
+  if (global >= 30) return { rank: 'B-', desc: 'Tiède. Soit booster le pain, soit nurturing.' };
+  if (global >= 20) return { rank: 'C+', desc: 'Faible. Bundle entry ou nurturing.' };
+  return { rank: 'C-', desc: 'Très faible. Probablement nurturing.' };
+}
+
+// =========== COST OF INACTION ===========
+function costOfInaction(i, p) {
+  const eff = effRates(i, p);
+  const closes_lost_mo = i.obj * eff.qual * eff.close;
+  const ca_lost_mo = closes_lost_mo * i.panier * i.retention;
+  const margin_lost_mo = ca_lost_mo * i.marge;
+  const months_active = Math.max(p.horizon - i.cycle, 1);
+  return {
+    closes_lost_mo,
+    ca_lost_mo,
+    margin_lost_mo,
+    closes_lost_year: closes_lost_mo * months_active,
+    ca_lost_year: ca_lost_mo * months_active,
+    margin_lost_year: margin_lost_mo * months_active,
+    opps_lost_year: i.obj * p.horizon,
+    months_active,
+    using_defaults: eff.using_defaults,
+    eff_qual: eff.qual,
+    eff_close: eff.close
+  };
+}
+
+// =========== AUTO-TUNING ===========
+function autoCoreTier(i, p) {
+  const days_needed = Math.max(1, Math.ceil(i.obj / Math.max(p.rdv_per_day, 0.5)));
+  let tier = 5;
+  if (days_needed <= 5) tier = 5;
+  else if (days_needed <= 10) tier = 10;
+  else if (days_needed <= 15) tier = 15;
+  else tier = 20;
+  return { tier, days_needed };
+}
+function autoListVolume(i) {
+  if (i.leads > 0) return Math.max(200, i.leads);
+  return Math.max(200, (i.rdv + i.obj) * 25);
+}
+function listPricePerLine(lines) {
+  for (const tier of ALTAS.list_pricing) {
+    if (lines <= tier.max) return tier.price_per_line;
+  }
+  return 2.0;
+}
+function autoTrainingPersons(i) {
+  return Math.max(i.com + i.recru, 1);
+}
+
+// =========== BUNDLE CALCS ===========
+function bundleCore(i, p, withList) {
+  const eff = effRates(i, p);
+  const { tier, days_needed } = autoCoreTier(i, p);
+  const monthly_price = withList ? ALTAS.core_with_list[tier] : ALTAS.core_without_list[tier];
+
+  const rdv_per_month = tier * p.rdv_per_day;
+  const opps_total = rdv_per_month * ALTAS.engagement;
+  const subscription_cost = monthly_price * ALTAS.engagement;
+  const opp_bonus_cost = opps_total * ALTAS.per_opp_cost;
+  const total_cost_engagement = subscription_cost + opp_bonus_cost;
+
+  // Impact qualif: Core+List ramène vers la moyenne marché si prospect en dessous
+  // Core sans List: qualif inchangée
+  const qual_eff = withList ? Math.max(eff.qual, p.qual_market) : eff.qual;
+  const close_eff = eff.close;
+
+  // Marge générée pendant l'engagement (3 mois)
+  const closes = opps_total * qual_eff * close_eff;
+  const margin_engagement = closes * i.panier * i.retention * i.marge;
+
+  // ROI calculé sur l'engagement (3 mois) — ça représente "ce que tu récupères pendant que tu paies"
+  const roi = total_cost_engagement > 0 ? margin_engagement / total_cost_engagement : 0;
+
+  return {
+    key: withList ? 'core_list' : 'core_sans',
+    name: withList ? 'Core + List' : 'Core sans List',
+    tagline: withList ? 'Done for you complet — bras + listes' : 'Done with you — bras, vos listes',
+    tier, days_needed, monthly_price,
+    cost_total: total_cost_engagement,
+    cost_monthly: monthly_price + (rdv_per_month * ALTAS.per_opp_cost),
+    cost_annual: monthly_price * 12 + (rdv_per_month * 12 * ALTAS.per_opp_cost),
+    pricing_model: 'monthly',
+    rdv_per_month, opps_total, closes, margin: margin_engagement, roi,
+    qual_eff, close_eff
+  };
+}
+
+function bundleList(i, p) {
+  const eff = effRates(i, p);
+  const lines = autoListVolume(i);
+  const price_per_line = listPricePerLine(lines);
+  const monthly_cost = lines * price_per_line;
+  const total_cost = monthly_cost * p.horizon;
+
+  // Impact: qualif → moyenne marché si en dessous
+  const qual_eff = Math.max(eff.qual, p.qual_market);
+  const rdv_baseline = i.rdv > 0 ? i.rdv : Math.max(0, i.obj / 2);
+  const closes_current = rdv_baseline * eff.qual * eff.close;
+  const closes_with = rdv_baseline * qual_eff * eff.close;
+  const closes_added_mo = Math.max(0, closes_with - closes_current);
+  const margin_added_mo = closes_added_mo * i.panier * i.retention * i.marge;
+  const margin_total = margin_added_mo * p.horizon;
+  const roi = total_cost > 0 ? margin_total / total_cost : 0;
+
+  return {
+    key: 'list',
+    name: 'Altas List',
+    tagline: 'Machine à listes Top Tier',
+    lines, price_per_line, monthly_cost,
+    cost_total: total_cost,
+    cost_monthly: monthly_cost,
+    cost_annual: monthly_cost * 12,
+    pricing_model: 'monthly',
+    closes_added_mo, margin_added_mo, margin: margin_total, roi,
+    qual_eff, close_eff: eff.close, rdv_baseline
+  };
+}
+
+function bundleTraining(i, p) {
+  const eff = effRates(i, p);
+  const persons = autoTrainingPersons(i);
+  const cost_total = persons * ALTAS.training_per_person;
+
+  // Impact: qualif → moyenne marché. Close inchangé.
+  const qual_eff = Math.max(eff.qual, p.qual_market);
+  const close_eff = eff.close;
+  const rdv_baseline = i.rdv > 0 ? i.rdv : Math.max(0, i.obj / 2);
+  const closes_current = rdv_baseline * eff.qual * eff.close;
+  const closes_with = rdv_baseline * qual_eff * close_eff;
+  const closes_added_mo = Math.max(0, closes_with - closes_current);
+  const margin_added_mo = closes_added_mo * i.panier * i.retention * i.marge;
+  const margin_total = margin_added_mo * p.horizon;
+  const roi = cost_total > 0 ? margin_total / cost_total : 0;
+
+  return {
+    key: 'training',
+    name: 'Altas Training',
+    tagline: 'On forme vos équipes',
+    persons, cost_total,
+    cost_monthly: cost_total,  // one-shot mais affiché comme "investissement"
+    cost_annual: cost_total,
+    pricing_model: 'oneshot',
+    closes_added_mo, margin_added_mo, margin: margin_total, roi,
+    qual_eff, close_eff, rdv_baseline
+  };
+}
+
+// =========== NEED SCORE PAR BUNDLE ===========
+function needScores(i, p) {
+  const eff = effRates(i, p);
+  const ratio = i.obj / Math.max(i.rdv, 1);
+  const expected_rdv = i.com * 15;
+  const sub_perf = i.com >= 1 && i.rdv < expected_rdv * 0.7;
+
+  // Layer A — Situationnel (pousse vers le bundle selon les ressources)
+  // Layer B — Bottleneck (selon les écarts marché identifiés)
+  const qLow = eff.qual < RANGE.qual_low(p);
+  const qHigh = eff.qual > RANGE.qual_high(p);
+  const cLow = eff.close < RANGE.close_low(p);
+
+  // ---------- Need Core+List ----------
+  let nA_corelist = 0;
+  if (i.com === 0) nA_corelist += 30;
+  else if (i.com === 1) nA_corelist += 18;
+  else if (i.com <= 2) nA_corelist += 8;
+  if (i.recru === 0) nA_corelist += 20;
+  else if (i.recru === 1) nA_corelist += 12;
+  if (i.liste === 'Non') nA_corelist += 25;
+  else if (i.leads > 0) nA_corelist += 12;
+  if (ratio >= 2) nA_corelist += 25;
+  else if (ratio >= 1.5) nA_corelist += 18;
+  else if (ratio >= 1) nA_corelist += 10;
+  let nB_corelist = 0;
+  if (qLow) nB_corelist += 12;
+  if (qHigh && cLow) nB_corelist += 12;
+
+  // ---------- Need Core sans List ----------
+  let nA_coresans = 0;
+  if (i.com === 0) nA_coresans += 30;
+  else if (i.com === 1) nA_coresans += 18;
+  else if (i.com <= 2) nA_coresans += 8;
+  if (i.recru === 0) nA_coresans += 20;
+  else if (i.recru === 1) nA_coresans += 12;
+  if (i.liste === 'Oui' && i.leads === 0) nA_coresans += 30;
+  else if (i.liste === 'Oui' && i.leads < 200) nA_coresans += 18;
+  else if (i.liste === 'Oui') nA_coresans += 10;
+  if (ratio >= 2) nA_coresans += 20;
+  else if (ratio >= 1.5) nA_coresans += 14;
+  else if (ratio >= 1) nA_coresans += 8;
+  let nB_coresans = 0;
+  // Core sans List: pas vraiment de bottleneck-bonus, c'est un bundle "ressources"
+
+  // ---------- Need List ----------
+  let nA_list = 0;
+  if (i.com >= 1) nA_list += 30;
+  else nA_list += 8;
+  if (i.liste === 'Non' && i.leads > 0) nA_list += 35;
+  else if (i.liste === 'Non' && i.leads === 0) nA_list += 18;
+  else if (i.liste === 'Oui' && i.leads > 0) nA_list += 18;
+  else nA_list += 5;
+  if (i.recru >= 1) nA_list += 18;
+  else nA_list += 5;
+  let nB_list = 0;
+  if (qLow) nB_list += 18;          // ciblage cassé
+  if (qHigh && cLow) nB_list += 22; // sur-large + close pourri
+
+  // ---------- Need Training ----------
+  let nA_training = 0;
+  if (i.com === 0 && i.recru === 0) nA_training += 30;  // founder solo (se forme lui-même)
+  if (i.recru >= 1) nA_training += Math.min(35, 15 + i.recru * 8);
+  if (i.com >= 1 && sub_perf) nA_training += 30;
+  if (i.com >= 5) nA_training -= 20;  // grosse équipe → Core préférable
+  let nB_training = 0;
+  if (qLow) nB_training += 12;                 // ciblage
+  if (!qLow && !qHigh && cLow) nB_training += 25; // closing pur (qualif normale + close pourri)
+  if (qLow && i.close > RANGE.close_low(p)) nB_training += 10; // qualif pur
+  if (eff.qual >= p.qual_market + 0.10) nB_training -= 12;  // déjà très bon, peu d'utilité
+
+  return {
+    core_list: { layerA: nA_corelist, layerB: nB_corelist, total: Math.max(0, Math.min(100, nA_corelist + nB_corelist)) },
+    core_sans: { layerA: nA_coresans, layerB: nB_coresans, total: Math.max(0, Math.min(100, nA_coresans + nB_coresans)) },
+    list:      { layerA: nA_list,     layerB: nB_list,     total: Math.max(0, Math.min(100, nA_list + nB_list)) },
+    training:  { layerA: nA_training, layerB: nB_training, total: Math.max(0, Math.min(100, nA_training + nB_training)) }
+  };
+}
+
+// =========== ROI SCORE (échelle absolue) ===========
+function roiToScore(roi) {
+  if (roi < 0.5) return 0;
+  if (roi < 1) return Math.round((roi - 0.5) * 40);
+  if (roi < 2) return Math.round(20 + (roi - 1) * 30);
+  if (roi < 5) return Math.round(50 + (roi - 2) / 3 * 35);
+  return Math.min(100, Math.round(85 + (roi - 5) * 3));
+}
+
+// =========== PAIN POINTS TEXTE (auto-génération bullets) ===========
+function generatePainPoints(i, p) {
+  const eff = effRates(i, p);
+  const ratio = i.obj / Math.max(i.rdv, 1);
+  const points = [];
+
+  // Matrice qualif × close
+  const qLow = eff.qual < RANGE.qual_low(p);
+  const qHigh = eff.qual > RANGE.qual_high(p);
+  const qNorm = !qLow && !qHigh;
+  const cLow = eff.close < RANGE.close_low(p);
+  const cHigh = eff.close > RANGE.close_high(p);
+  const cNorm = !cLow && !cHigh;
+
+  if (qLow && cLow) {
+    points.push(`Qualif ${(eff.qual*100).toFixed(0)}% + close ${(eff.close*100).toFixed(0)}% — tout casse : ICP, listes et closing à reconstruire`);
+  } else if (qHigh && cLow) {
+    points.push(`Qualif ${(eff.qual*100).toFixed(0)}% trop haute + close ${(eff.close*100).toFixed(0)}% trop bas → propal à tout le monde, ICP à resserrer`);
+  } else if (qNorm && cLow) {
+    points.push(`Close ${(eff.close*100).toFixed(0)}% loin des ${(p.close_market*100).toFixed(0)}% marché → problème de closing pur, training pertinent`);
+  } else if (qLow && cNorm) {
+    points.push(`Qualif ${(eff.qual*100).toFixed(0)}% bien sous les ${(p.qual_market*100).toFixed(0)}% marché → ciblage cassé, listes ou ICP à revoir`);
+  } else if (qHigh && cHigh) {
+    points.push(`Qualif ${(eff.qual*100).toFixed(0)}% + close ${(eff.close*100).toFixed(0)}% — boîte qui tourne, opportunité d'externaliser pour scaler`);
+  }
+
+  // Gap × ambition
+  if (ratio >= 3 && i.obj >= 15) {
+    points.push(`Veut faire ×${ratio.toFixed(1)} le volume de RDV (${i.rdv} → ${i.rdv + i.obj}/mois) — vrai scale, gros pain`);
+  } else if (ratio >= 2 && i.obj >= 10) {
+    points.push(`Ambition ×${ratio.toFixed(1)} avec ${i.obj} RDV/mois en + visés — saut significatif à organiser`);
+  }
+
+  // rdv × com
+  if (i.com >= 1) {
+    const expected = i.com * 15;
+    if (i.rdv < expected * 0.4) {
+      points.push(`${i.com} commercial(aux) mais ${i.rdv} RDV/mois (attendu ~${expected}) — sous-performance équipe majeure`);
+    } else if (i.rdv < expected * 0.7) {
+      points.push(`Volume RDV (${i.rdv}/mois) en dessous de ce qu'on attend de ${i.com} commercial(aux) → marge de progression`);
+    }
+  }
+
+  // Founder isolé
+  if (i.com === 0 && i.recru === 0) {
+    points.push(`Founder seul sans plan de recrutement — goulot d'étranglement structurel sur le commercial`);
+  }
+
+  // Liste pas gérée + besoin de leads
+  if (i.liste === 'Non' && i.leads > 0) {
+    points.push(`Besoin de ${i.leads} leads/mois mais personne ne gère les listes — matière première manquante`);
+  } else if (i.liste === 'Non' && i.com >= 1) {
+    points.push(`${i.com} commercial(aux) mais pas de gestion de listes — le pipe risque de se tarir`);
+  }
+
+  // Cycle long
+  if (i.cycle >= 6) {
+    points.push(`Cycle de close ${i.cycle} mois — cash trop lent, tension de trésorerie possible`);
+  } else if (i.cycle >= 4) {
+    points.push(`Cycle de close ${i.cycle} mois — long, attention à l'effet ramp-up sur le ROI`);
+  }
+
+  // Recrutement à venir
+  if (i.recru >= 1) {
+    points.push(`${i.recru} recrutement(s) prévu(s) sous 90 jours — onboarding à structurer pour pas perdre de temps`);
+  }
+
+  return points;
+}
+
+// =========== RESSOURCES SITUATIONNELLES ===========
+function generateResources(i) {
+  const lines = [];
+  // Commerciaux
+  if (i.com === 0) lines.push({ lbl: 'Commerciaux internes', val: 'Founder seul', cls: 'warn' });
+  else if (i.com === 1) lines.push({ lbl: 'Commerciaux internes', val: '1 commercial', cls: '' });
+  else lines.push({ lbl: 'Commerciaux internes', val: `${i.com} commerciaux`, cls: 'ok' });
+  // Recru
+  if (i.recru === 0) lines.push({ lbl: 'Recrutements 90j', val: 'Aucun prévu', cls: 'warn' });
+  else lines.push({ lbl: 'Recrutements 90j', val: `${i.recru} prévu(s)`, cls: 'ok' });
+  // Liste
+  if (i.liste === 'Oui') lines.push({ lbl: 'Gestion des listes', val: 'En interne', cls: 'ok' });
+  else lines.push({ lbl: 'Gestion des listes', val: 'Non gérée', cls: 'warn' });
+  // Leads
+  if (i.leads > 0) lines.push({ lbl: 'Besoin leads / mois', val: `${i.leads} lignes`, cls: 'warn' });
+  else lines.push({ lbl: 'Besoin leads / mois', val: 'Non exprimé', cls: '' });
+  // Objectif
+  lines.push({ lbl: 'Ambition RDV / mois', val: `+${i.obj} (actuel: ${i.rdv})`, cls: '' });
+  return lines;
+}
+
+// =========== CUMULATIVE 12-MONTH CHART (SVG) ===========
+// Logique : on track les cohortes mois par mois.
+// Chaque mois m, on somme la marge de toutes les cohortes "actives" (close + retention en cours)
+function buildCumulativeData(b, i, p) {
+  const horizon = p.horizon;
+  const data = [];
+
+  // Cost streams
+  let cost_per_month_for_engagement = 0;
+  let cost_one_shot = 0;
+  let engagement_months = 0;
+  if (b.key === 'core_list' || b.key === 'core_sans') {
+    cost_per_month_for_engagement = b.monthly_price + (b.rdv_per_month * ALTAS.per_opp_cost);
+    engagement_months = ALTAS.engagement;
+  } else if (b.key === 'list') {
+    cost_per_month_for_engagement = b.monthly_cost;
+    engagement_months = horizon;
+  } else if (b.key === 'training') {
+    cost_one_shot = b.cost_total;
+  }
+
+  // Closes générés par cohorte source (par mois)
+  let closes_per_cohort_month = 0;
+  let max_source = 0;
+  if (b.key === 'core_list' || b.key === 'core_sans') {
+    closes_per_cohort_month = b.rdv_per_month * b.qual_eff * b.close_eff;
+    max_source = engagement_months;  // Cohortes uniquement pendant l'engagement
+  } else if (b.key === 'list' || b.key === 'training') {
+    closes_per_cohort_month = b.closes_added_mo;
+    max_source = horizon;  // Effet continu sur tout l'horizon
+  }
+
+  // Marge mensuelle par close (récurrent sur retention mois)
+  const margin_per_close_per_month = i.panier * i.marge;
+
+  let cumul_cost = 0;
+  let cumul_margin = 0;
+
+  for (let m = 0; m <= horizon; m++) {
+    // Cost
+    if (b.key === 'training' && m === 0) cumul_cost += cost_one_shot;
+    else if (m >= 1 && m <= engagement_months) cumul_cost += cost_per_month_for_engagement;
+
+    // Margin : on somme la marge de chaque cohorte active
+    // Une cohorte source s génère des closes au mois (s + cycle), puis revenu pendant retention mois
+    let margin_this_month = 0;
+    for (let s = 1; s <= max_source; s++) {
+      const close_month = s + i.cycle;
+      // Cohorte active si close_month <= m < close_month + retention
+      if (m >= close_month && m < close_month + i.retention && m <= horizon) {
+        margin_this_month += closes_per_cohort_month * margin_per_close_per_month;
+      }
+    }
+
+    cumul_margin += margin_this_month;
+    data.push({ month: m, cost: cumul_cost, margin: cumul_margin, net: cumul_margin - cumul_cost });
+  }
+  return data;
+}
+
+function renderCumulativeChart(data, container) {
+  const W = 800;
+  const H = 280;
+  const PAD = { l: 60, r: 20, t: 20, b: 30 };
+  const innerW = W - PAD.l - PAD.r;
+  const innerH = H - PAD.t - PAD.b;
+
+  // Find break-even
+  let breakEven = null;
+  for (let k = 1; k < data.length; k++) {
+    if (data[k-1].net < 0 && data[k].net >= 0) {
+      // linear interpolation
+      const dx = data[k].month - data[k-1].month;
+      const t = -data[k-1].net / (data[k].net - data[k-1].net);
+      breakEven = data[k-1].month + dx * t;
+      break;
+    }
+  }
+
+  const maxVal = Math.max(...data.map(d => Math.max(d.cost, d.margin)), 1);
+  const xScale = m => PAD.l + (m / (data.length - 1)) * innerW;
+  const yScale = v => PAD.t + innerH - (v / maxVal) * innerH;
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+  // Grid
+  for (let g = 0; g <= 4; g++) {
+    const y = PAD.t + (g / 4) * innerH;
+    const v = maxVal * (1 - g / 4);
+    svg += `<line x1="${PAD.l}" y1="${y}" x2="${PAD.l + innerW}" y2="${y}" stroke="#e6e1d6" stroke-width="1"/>`;
+    svg += `<text x="${PAD.l - 8}" y="${y + 3}" text-anchor="end" font-size="10" fill="#8a8a8a">${(v/1000).toFixed(0)}k €</text>`;
+  }
+  // X axis labels
+  for (let m = 0; m < data.length; m += 2) {
+    const x = xScale(m);
+    svg += `<text x="${x}" y="${H - 10}" text-anchor="middle" font-size="10" fill="#8a8a8a">M${m}</text>`;
+  }
+
+  // Cost line (red)
+  const costPath = data.map((d, k) => `${k === 0 ? 'M' : 'L'}${xScale(d.month)},${yScale(d.cost)}`).join(' ');
+  svg += `<path d="${costPath}" stroke="#b13a3a" stroke-width="2.5" fill="none"/>`;
+
+  // Margin line (green)
+  const marginPath = data.map((d, k) => `${k === 0 ? 'M' : 'L'}${xScale(d.month)},${yScale(d.margin)}`).join(' ');
+  svg += `<path d="${marginPath}" stroke="#2d6a4f" stroke-width="2.5" fill="none"/>`;
+
+  // Break-even marker
+  if (breakEven !== null && breakEven <= data.length - 1) {
+    const x = xScale(breakEven);
+    const y = yScale(data[Math.round(breakEven)].cost);
+    svg += `<line x1="${x}" y1="${PAD.t}" x2="${x}" y2="${PAD.t + innerH}" stroke="#1a4d3a" stroke-width="1.5" stroke-dasharray="4,3"/>`;
+    svg += `<circle cx="${x}" cy="${y}" r="6" fill="#1a4d3a" stroke="#fff" stroke-width="2"/>`;
+    svg += `<text x="${x}" y="${PAD.t - 6}" text-anchor="middle" font-size="11" font-weight="700" fill="#1a4d3a">Break-even M${breakEven.toFixed(1)}</text>`;
+  }
+
+  svg += `</svg>`;
+  container.innerHTML = svg;
+  return breakEven;
+}
+
+// =========== RENDER ===========
+function fmtEur(n) {
+  if (!isFinite(n) || isNaN(n)) return '— €';
+  if (Math.abs(n) >= 1000) return Math.round(n).toLocaleString('fr-FR') + ' €';
+  return Math.round(n) + ' €';
+}
+function fmtNum(n, dec=0) {
+  if (!isFinite(n) || isNaN(n)) return '—';
+  return Number(n).toLocaleString('fr-FR', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+
+function render() {
+  const i = readInputs();
+  const p = readParams();
+
+  // ----- Bundles & ROI (calculés AVANT le Fit pour qu'il puisse les utiliser) -----
+  const b_core_list = bundleCore(i, p, true);
+  const b_core_sans = bundleCore(i, p, false);
+  const b_list = bundleList(i, p);
+  const b_training = bundleTraining(i, p);
+  const bundles = { core_list: b_core_list, core_sans: b_core_sans, list: b_list, training: b_training };
+  const rois = { core_list: b_core_list.roi, core_sans: b_core_sans.roi, list: b_list.roi, training: b_training.roi };
+  const roi_norm = {};
+  for (const [k, v] of Object.entries(rois)) roi_norm[k] = roiToScore(v);
+  const max_roi = Math.max(...Object.values(rois));
+
+  // ----- Scores principaux -----
+  const pain = painScore(i, p);
+  const fit = fitScore(i, p, max_roi);
+  const global = (pain.total + fit.total) / 2;
+
+  document.getElementById('pain_val').textContent = Math.round(pain.total);
+  document.getElementById('fit_val').textContent = Math.round(fit.total);
+  document.getElementById('global_val').textContent = Math.round(global);
+  document.getElementById('pain_bar').style.width = pain.total + '%';
+  document.getElementById('fit_bar').style.width = fit.total + '%';
+  document.getElementById('global_bar').style.width = global + '%';
+
+  document.getElementById('pain_breakdown').textContent =
+    `Gap×ambition ${pain.s_gap} · Qualif×Close ${pain.s_matrix} · Sous-perf ${pain.s_rdvcom} · Situation ${pain.s_situ} · Cycle ${pain.s_cycle}`;
+  document.getElementById('fit_breakdown').textContent =
+    `Capacité actuelle ${fit.current_score}/100 (marge ${fmtEur(fit.monthly_margin)}/mois) · Capacité projetée ${fit.future_score}/100 (meilleur ROI ${max_roi.toFixed(1)}×)`;
+
+  const needs = needScores(i, p);
+  const needTotals = {};
+  for (const k of Object.keys(needs)) needTotals[k] = needs[k].total;
+
+  const finals = {};
+  for (const k of Object.keys(rois)) finals[k] = (needTotals[k] + roi_norm[k]) / 2;
+
+  // ----- Disqualification (D) -----
+  const isDQ = max_roi < 1;
+
+  // ----- Ranking -----
+  let rankInfo;
+  if (isDQ) {
+    rankInfo = { rank: 'D', desc: 'Disqualifié — aucun bundle payant ne génère un ROI ≥ 1×. Reco par défaut : Training (financement État possible).' };
+  } else {
+    rankInfo = ranking(global);
+  }
+  const pill = document.getElementById('rank_pill');
+  pill.textContent = rankInfo.rank;
+  pill.className = 'rank-pill' + (isDQ ? ' dq' : '');
+  document.getElementById('rank_desc').textContent = rankInfo.desc;
+
+  // ----- Diagnostic détaillé -----
+  const points = generatePainPoints(i, p);
+  const ppList = document.getElementById('pain_points_list');
+  ppList.innerHTML = points.length === 0
+    ? `<div style="color: var(--ink-3); font-size: 13px; font-style: italic;">Aucun pain point majeur détecté. Le prospect est dans les clous.</div>`
+    : points.map(t => `<div class="pain-bullet">${t}</div>`).join('');
+
+  const resources = generateResources(i);
+  document.getElementById('resources_list').innerHTML = resources.map(r =>
+    `<div class="ressource-line"><span class="lbl">${r.lbl}</span><span class="val ${r.cls}">${r.val}</span></div>`
+  ).join('');
+
+  // ----- Coût d'inaction -----
+  const coi = costOfInaction(i, p);
+  document.getElementById('coi_horizon').textContent = p.horizon;
+  document.getElementById('coi_opps').textContent = fmtNum(coi.opps_lost_year);
+  document.getElementById('coi_closes').textContent = fmtNum(coi.closes_lost_year, 1);
+  document.getElementById('coi_ca_mo').textContent = fmtEur(coi.ca_lost_mo);
+  document.getElementById('coi_ca_year').textContent = fmtEur(coi.ca_lost_year) + ' / an';
+  document.getElementById('coi_marge_mo').textContent = fmtEur(coi.margin_lost_mo);
+  document.getElementById('coi_marge_year').textContent = fmtEur(coi.margin_lost_year) + ' / an';
+
+  document.getElementById('coi_warn_badge').innerHTML = coi.using_defaults
+    ? `<div class="coi-warn">⚠ Taux marché utilisés (qualif ${(coi.eff_qual*100).toFixed(0)}% / close ${(coi.eff_close*100).toFixed(0)}%)</div>`
+    : '';
+
+  document.getElementById('coi_pitch').innerHTML =
+    `Tu vises <strong>${i.obj} RDV/mois en plus</strong>. Au rythme actuel (qualif ${(coi.eff_qual*100).toFixed(0)}%, close ${(coi.eff_close*100).toFixed(0)}%, panier ${fmtEur(i.panier)} × ${i.retention} mois, marge ${(i.marge*100).toFixed(0)}%), chaque mois qui passe c'est <strong>${fmtEur(coi.margin_lost_mo)} de marge laissés sur la table</strong>. Sur ${p.horizon} mois, ça fait <strong>${fmtEur(coi.margin_lost_year)}</strong>.`;
+
+  // ----- Bundles render -----
+  const order = Object.entries(finals).sort((a, b) => b[1] - a[1]).map(e => e[0]);
+  let best;
+  if (isDQ) {
+    best = 'training';  // En cas de D, on recommande Training par défaut (financement État possible)
+  } else {
+    best = order[0];
+  }
+
+  const grid = document.getElementById('bundles_grid');
+  grid.innerHTML = '';
+  ['core_list', 'core_sans', 'list', 'training'].forEach(k => {
+    const b = bundles[k];
+    const isBest = k === best;
+    const isFinancingFlag = isDQ && k === 'training';
+    const card = document.createElement('div');
+    let classes = 'bundle-card';
+    if (isBest) classes += ' best';
+    if (isDQ && k !== 'training') classes += ' disabled';
+    if (isFinancingFlag) classes += ' financing-flag';
+    card.className = classes;
+    card.dataset.key = k;
+    card.onclick = () => { activeBundle = k; render(); };
+
+    let info_line = '';
+    if (k === 'core_list' || k === 'core_sans') {
+      info_line = `<div class="info-line">Tier auto: <strong>${b.tier}j/mois</strong> · ${b.days_needed}j théoriques pour atteindre l'objectif</div>`;
+    } else if (k === 'list') {
+      info_line = `<div class="info-line"><strong>${b.lines}</strong> lignes/mois · ${b.price_per_line}€/ligne</div>`;
+    } else {
+      info_line = `<div class="info-line"><strong>${b.persons}</strong> personne(s) à former</div>`;
+    }
+
+    // Pricing display
+    let pricing_html = '';
+    if (b.pricing_model === 'oneshot') {
+      pricing_html = `
+        <div class="pricing">
+          <div class="price-main">${fmtEur(b.cost_total)} <span class="per">one-shot</span></div>
+          <div class="price-sub">Paiement unique · potentiellement financé État (0€)</div>
+        </div>`;
+    } else {
+      const monthly = (k === 'core_list' || k === 'core_sans') ? b.monthly_price : b.monthly_cost;
+      const totalEng = (k === 'core_list' || k === 'core_sans') ? b.cost_total : b.cost_annual;
+      const periodLbl = (k === 'core_list' || k === 'core_sans') ? `${ALTAS.engagement} mois engagement` : `${p.horizon} mois`;
+      pricing_html = `
+        <div class="pricing">
+          <div class="price-main">${fmtEur(monthly)} <span class="per">/ mois</span></div>
+          <div class="price-sub">${periodLbl} · total ${fmtEur(totalEng)}${k === 'core_list' || k === 'core_sans' ? ' (sub + opp.)' : ''}</div>
+        </div>`;
+    }
+
+    let crown_html = '';
+    if (isFinancingFlag) crown_html = '<div class="crown warn">★ Reco par défaut</div>';
+    else if (isBest) crown_html = '<div class="crown">★ Top match</div>';
+
+    card.innerHTML = `
+      ${crown_html}
+      <div class="name">${b.name}</div>
+      <div class="tagline">${b.tagline}</div>
+      <div class="scores">
+        <div class="mini-score"><div class="l">Need</div><div class="v">${Math.round(needTotals[k])}</div></div>
+        <div class="mini-score"><div class="l">ROI</div><div class="v">${Math.round(roi_norm[k])}</div></div>
+        <div class="mini-score final"><div class="l">Final</div><div class="v">${Math.round(finals[k])}</div></div>
+      </div>
+      <div class="info-line">ROI brut: <strong>${b.roi.toFixed(1)}×</strong> · Marge générée ${fmtEur(b.margin || 0)}</div>
+      ${info_line}
+      ${pricing_html}
+    `;
+    grid.appendChild(card);
+  });
+
+  // ----- Tabs Avant/Après -----
+  if (!bundles[activeBundle]) activeBundle = best;
+  const tabs = document.getElementById('ba_tabs');
+  tabs.innerHTML = '';
+  ['core_list', 'core_sans', 'list', 'training'].forEach(k => {
+    const tab = document.createElement('div');
+    tab.className = 'ba-tab' + (k === activeBundle ? ' active' : '');
+    tab.textContent = bundles[k].name;
+    tab.onclick = () => { activeBundle = k; render(); };
+    tabs.appendChild(tab);
+  });
+
+  // ----- Avant/Après cards -----
+  const b = bundles[activeBundle];
+  const eff = effRates(i, p);
+  const baseline_rdv = i.rdv > 0 ? i.rdv : (activeBundle === 'core_list' || activeBundle === 'core_sans' ? 0 : Math.max(0, i.obj / 2));
+  const cur_rdv = baseline_rdv;
+  const cur_qual = baseline_rdv * eff.qual;
+  const cur_close = baseline_rdv * eff.qual * eff.close;
+  const cur_ca = cur_close * i.panier * i.retention;
+  const cur_marge = cur_ca * i.marge;
+  const cur_ca_year = cur_ca * 12;
+
+  let new_rdv = cur_rdv, new_qual_eff = eff.qual, new_close_eff = eff.close;
+  if (activeBundle === 'core_list' || activeBundle === 'core_sans') {
+    new_rdv = cur_rdv + b.rdv_per_month;
+    new_qual_eff = b.qual_eff;
+    new_close_eff = b.close_eff;
+  } else if (activeBundle === 'list') {
+    new_qual_eff = b.qual_eff;
+  } else if (activeBundle === 'training') {
+    new_qual_eff = b.qual_eff;
+    new_close_eff = b.close_eff;
+  }
+
+  const new_qual = new_rdv * new_qual_eff;
+  const new_close = new_rdv * new_qual_eff * new_close_eff;
+  const new_ca = new_close * i.panier * i.retention;
+  const new_marge = new_ca * i.marge;
+  const new_ca_year = new_ca * 12;
+
+  const baMetric = (lbl, from, to, formatter, suffix='', highlight=false) => {
+    const delta = to - from;
+    const pct = from > 0 ? Math.round((delta / from) * 100) : (to > 0 ? 100 : 0);
+    return `
+      <div class="ba-metric ${highlight ? 'highlight' : ''}">
+        <div class="lbl">${lbl}</div>
+        <div class="row">
+          <span class="from">${formatter(from)}${suffix}</span>
+          <span class="arrow">→</span>
+          <span class="to">${formatter(to)}${suffix}</span>
+        </div>
+        <div class="delta">${delta >= 0 ? '+' : ''}${formatter(delta)}${suffix} (${pct >= 0 ? '+' : ''}${pct}%)</div>
+      </div>
+    `;
+  };
+
+  // ROI ratio en format "1 : X" — si ROI 6.6×, on affiche 1 : 6.6
+  const roiRatio = b.roi.toFixed(1);
+
+  // Coût bundle card
+  let costCard;
+  if (b.pricing_model === 'oneshot') {
+    costCard = `
+      <div class="ba-metric cost">
+        <div class="lbl">Coût ${b.name}</div>
+        <div class="single-val">${fmtEur(b.cost_total)}</div>
+        <div class="sub-line">One-shot · potentiellement 0€ (financement État)</div>
+      </div>`;
+  } else {
+    const monthly = (activeBundle === 'core_list' || activeBundle === 'core_sans') ? b.monthly_price : b.monthly_cost;
+    const annual = b.cost_annual;
+    costCard = `
+      <div class="ba-metric cost">
+        <div class="lbl">Coût ${b.name}</div>
+        <div class="single-val">${fmtEur(monthly)} <span style="font-size:13px; font-weight:500;">/ mois</span></div>
+        <div class="sub-line">${fmtEur(annual)} / an</div>
+      </div>`;
+  }
+
+  // ROI ratio card
+  const roiCard = `
+    <div class="ba-metric roi">
+      <div class="lbl">Ratio ROI</div>
+      <div class="single-val">1 : ${roiRatio}</div>
+      <div class="sub-line">Pour 1 € investi, ${roiRatio} € de marge récupérée</div>
+    </div>`;
+
+  document.getElementById('ba_grid').innerHTML =
+    baMetric('RDV positionnés / mois', cur_rdv, new_rdv, n => fmtNum(n, 1)) +
+    baMetric('RDV qualifiés / mois', cur_qual, new_qual, n => fmtNum(n, 1)) +
+    baMetric('Closes / mois', cur_close, new_close, n => fmtNum(n, 2)) +
+    baMetric('CA / mois', cur_ca, new_ca, fmtEur) +
+    baMetric('Marge / mois', cur_marge, new_marge, fmtEur) +
+    baMetric('CA / an', cur_ca_year, new_ca_year, fmtEur, '', true) +
+    costCard +
+    roiCard;
+
+  // ----- Special note -----
+  let special = '';
+  if (activeBundle === 'core_list' || activeBundle === 'core_sans') {
+    const hits_obj = b.rdv_per_month >= i.obj;
+    if (hits_obj) {
+      special = `Avec <strong>${b.tier} jours/mois</strong> de prospection Altas, tu génères <strong>${b.rdv_per_month} RDV/mois</strong> en plus → tu dépasses ton objectif de ${i.obj} RDV/mois. <strong>${b.days_needed} jours</strong> seraient suffisants théoriquement.`;
+    } else {
+      special = `Avec <strong>${b.tier} jours/mois</strong>, tu génères <strong>${b.rdv_per_month} RDV/mois</strong>. Pour atteindre ton objectif de ${i.obj}, il te faudrait <strong>${b.days_needed} jours/mois</strong> (tier supérieur).`;
+    }
+    if (activeBundle === 'core_sans') {
+      special += ` <em>Note : Core sans List laisse la qualif inchangée — dépend de tes listes existantes.</em>`;
+    }
+  } else if (activeBundle === 'list') {
+    special = `Effet List : qualif passe de <strong>${(eff.qual*100).toFixed(0)}%</strong> à <strong>${(b.qual_eff*100).toFixed(0)}%</strong> (vers la moyenne marché ${(p.qual_market*100).toFixed(0)}%). Volume RDV inchangé (dépend de ton équipe). Close inchangé.`;
+  } else if (activeBundle === 'training') {
+    special = `Effet Training : qualif passe de <strong>${(eff.qual*100).toFixed(0)}%</strong> à <strong>${(b.qual_eff*100).toFixed(0)}%</strong> (vers la moyenne marché ${(p.qual_market*100).toFixed(0)}%). Close inchangé (hors scope). Volume = responsabilité du prospect.`;
+  }
+  document.getElementById('ba_special').innerHTML = special;
+
+  // ----- Cumulative chart 12 months -----
+  const cumulativeData = buildCumulativeData(b, i, p);
+  const breakEven = renderCumulativeChart(cumulativeData, document.getElementById('cumulative_chart'));
+  let chartNote;
+  if (breakEven !== null && breakEven <= p.horizon) {
+    chartNote = `Tu rentres dans tes frais au <strong>mois ${breakEven.toFixed(1)}</strong>. À partir de là, chaque mois c'est du pur profit.`;
+  } else {
+    const last = cumulativeData[cumulativeData.length - 1];
+    if (last.net >= 0) {
+      chartNote = `Tu es rentable dès le départ ou très vite. Marge nette à 12 mois : <strong>${fmtEur(last.net)}</strong>.`;
+    } else {
+      chartNote = `Le ROI ne se manifeste pas sur 12 mois (déficit ${fmtEur(-last.net)} en fin d'horizon). À surveiller : retention courte ou cycle long ralentit le payback.`;
+    }
+  }
+  document.getElementById('chart_note').innerHTML = chartNote;
+
+  // ----- Pitch synthèse -----
+  const pitch = document.getElementById('pitch');
+  if (isDQ) {
+    pitch.innerHTML = `
+      <h2>Synthèse R1</h2>
+      <p>Sur la base des inputs, ce prospect est <span class="accent">disqualifié (D)</span> : aucun bundle payant ne génère un ROI ≥ 1× avec sa structure actuelle (marge mensuelle ${fmtEur(fit.monthly_margin)} insuffisante face au seuil de ${fmtEur(fit.viability_threshold)}/mois).</p>
+      <p>Recommandation : <strong>Altas Training</strong> en priorité. Le training est éligible au financement État (potentiellement 0€), donc une porte d'entrée même sans capacité de paiement immédiate. Si non éligible, nurturing avec amélioration de [panier × marge × retention] avant de revenir.</p>
+    `;
+  } else {
+    const bestB = bundles[best];
+    let bestPitch;
+    if (best === 'core_list' || best === 'core_sans') {
+      bestPitch = `<strong>${bestB.name}</strong> au tier <strong>${bestB.tier}j/mois</strong> (${fmtEur(bestB.monthly_price)}/mois × ${ALTAS.engagement} mois)`;
+    } else if (best === 'list') {
+      bestPitch = `<strong>${bestB.name}</strong> à <strong>${bestB.lines} lignes/mois</strong> (${fmtEur(bestB.monthly_cost)}/mois)`;
+    } else {
+      bestPitch = `<strong>${bestB.name}</strong> pour <strong>${bestB.persons} personne(s)</strong> (${fmtEur(bestB.cost_total)} one-shot)`;
+    }
+    pitch.innerHTML = `
+      <h2>Synthèse R1 — pitch direct</h2>
+      <p>Tu es classé <span class="accent">${rankInfo.rank} (${Math.round(global)}/100)</span>. ${rankInfo.desc}</p>
+      <p>Sans rien changer, tu laisses <span class="accent">${fmtEur(coi.margin_lost_year)} de marge sur la table sur ${p.horizon} mois</span> par rapport à ton objectif (${i.obj} RDV/mois en plus).</p>
+      <p>Le bundle qui matche le mieux ta situation <em>et</em> ton ROI : ${bestPitch}. Need score : <span class="accent">${Math.round(needTotals[best])}/100</span> · ROI normalisé : <span class="accent">${Math.round(roi_norm[best])}/100</span> · ROI brut : <span class="accent">${bestB.roi.toFixed(1)}×</span> (1€ investi → ${bestB.roi.toFixed(1)}€ récupérés).</p>
+    `;
+  }
+}
+
+function resetForm() {
+  for (const [k, v] of Object.entries(defaults)) {
+    document.getElementById('i_' + k).value = v;
+  }
+  document.getElementById('p_qual_market').value = 55;
+  document.getElementById('p_close_market').value = 20;
+  document.getElementById('p_rdv_per_day').value = 3;
+  document.getElementById('p_horizon').value = 12;
+  document.getElementById('p_viability').value = 700;
+  render();
+}
+
+// =========== INIT ===========
+[...inputIds, ...paramIds].forEach(k => {
+  const el = document.getElementById('i_' + k) || document.getElementById('p_' + k);
+  if (el) el.addEventListener('input', render);
+});
+render();
+</script>
+</body>
+</html>
